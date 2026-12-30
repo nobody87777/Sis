@@ -142,6 +142,32 @@
                     <span id="streakCount">1</span> Day Streak
                 </div>
 
+                <!-- Profile Selector -->
+                <div class="relative">
+                    <button id="profileMenuBtn" type="button" class="flex items-center gap-2 p-1.5 pr-2 sm:pr-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition" aria-haspopup="menu" aria-expanded="false" title="Select profile">
+                        <span id="profileAvatar" class="w-8 h-8 rounded-lg bg-gradient-to-tr from-blue-600 to-indigo-500 text-white flex items-center justify-center text-xs font-bold shadow-sm">P</span>
+                        <span id="profileName" class="hidden lg:block text-xs font-bold">Personal</span>
+                        <i class="fa-solid fa-chevron-down text-[9px] text-slate-400"></i>
+                    </button>
+                    <div id="profileMenu" class="hidden absolute right-0 mt-2 w-52 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-xl p-1.5 z-50" role="menu" aria-label="Select profile">
+                        <button type="button" class="profile-option w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-left text-sm font-semibold hover:bg-slate-100 dark:hover:bg-slate-700 transition" data-profile="Personal" role="menuitem">
+                            <span class="w-8 h-8 rounded-lg bg-gradient-to-tr from-blue-600 to-indigo-500 text-white flex items-center justify-center text-xs font-bold">P</span>
+                            <span>Personal</span>
+                            <i class="profile-check fa-solid fa-check ml-auto text-blue-500"></i>
+                        </button>
+                        <button type="button" class="profile-option w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-left text-sm font-semibold hover:bg-slate-100 dark:hover:bg-slate-700 transition" data-profile="Work" role="menuitem">
+                            <span class="w-8 h-8 rounded-lg bg-gradient-to-tr from-emerald-500 to-teal-500 text-white flex items-center justify-center text-xs font-bold">W</span>
+                            <span>Work</span>
+                            <i class="profile-check fa-solid fa-check ml-auto text-emerald-500 hidden"></i>
+                        </button>
+                        <button type="button" class="profile-option w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-left text-sm font-semibold hover:bg-slate-100 dark:hover:bg-slate-700 transition" data-profile="Study" role="menuitem">
+                            <span class="w-8 h-8 rounded-lg bg-gradient-to-tr from-violet-500 to-fuchsia-500 text-white flex items-center justify-center text-xs font-bold">S</span>
+                            <span>Study</span>
+                            <i class="profile-check fa-solid fa-check ml-auto text-violet-500 hidden"></i>
+                        </button>
+                    </div>
+                </div>
+
                 <!-- Add to Home Screen Button (Always visible button label) -->
                 <button id="installPwaBtn" onclick="handlePwaInstallClick()" class="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white text-xs font-bold shadow-md shadow-blue-500/20 transition active:scale-95" title="Add FocusFlow to Home Screen">
                     <i class="fa-solid fa-mobile-screen-button text-xs"></i> <span>Install App</span>
@@ -786,6 +812,10 @@
         const soundIcon = document.getElementById('soundIcon');
         const themeToggleBtn = document.getElementById('themeToggleBtn');
         const themeIcon = document.getElementById('themeIcon');
+        const profileMenuBtn = document.getElementById('profileMenuBtn');
+        const profileMenu = document.getElementById('profileMenu');
+        const profileName = document.getElementById('profileName');
+        const profileAvatar = document.getElementById('profileAvatar');
 
         // Progress Stats
         const progressBar = document.getElementById('progressBar');
@@ -810,11 +840,72 @@
         /* ============================================================
            INITIALIZATION & NAVIGATION
            ============================================================ */
+        function initProfileSelector() {
+            const profileStyles = {
+                Personal: 'bg-gradient-to-tr from-blue-600 to-indigo-500',
+                Work: 'bg-gradient-to-tr from-emerald-500 to-teal-500',
+                Study: 'bg-gradient-to-tr from-violet-500 to-fuchsia-500'
+            };
+            let selectedProfile = localStorage.getItem('focusflow_profile') || 'Personal';
+            if (!profileStyles[selectedProfile]) selectedProfile = 'Personal';
+
+            function updateProfileUI(profile) {
+                const initial = profile.charAt(0);
+                profileName.innerText = profile;
+                profileAvatar.innerText = initial;
+                profileAvatar.className = `w-8 h-8 rounded-lg ${profileStyles[profile]} text-white flex items-center justify-center text-xs font-bold shadow-sm`;
+
+                document.querySelectorAll('.profile-option').forEach(option => {
+                    const isSelected = option.dataset.profile === profile;
+                    option.classList.toggle('bg-slate-100', isSelected);
+                    option.classList.toggle('dark:bg-slate-700', isSelected);
+                    const check = option.querySelector('.profile-check');
+                    if (check) check.classList.toggle('hidden', !isSelected);
+                });
+            }
+
+            updateProfileUI(selectedProfile);
+
+            profileMenuBtn.addEventListener('click', (event) => {
+                event.stopPropagation();
+                const isOpen = !profileMenu.classList.contains('hidden');
+                profileMenu.classList.toggle('hidden', isOpen);
+                profileMenuBtn.setAttribute('aria-expanded', String(!isOpen));
+            });
+
+            document.querySelectorAll('.profile-option').forEach(option => {
+                option.addEventListener('click', () => {
+                    selectedProfile = option.dataset.profile;
+                    localStorage.setItem('focusflow_profile', selectedProfile);
+                    updateProfileUI(selectedProfile);
+                    profileMenu.classList.add('hidden');
+                    profileMenuBtn.setAttribute('aria-expanded', 'false');
+                    showToast(`Switched to ${selectedProfile} profile`, 'fa-user-check text-blue-500');
+                });
+            });
+
+            document.addEventListener('click', (event) => {
+                if (!profileMenu.classList.contains('hidden') && !profileMenu.contains(event.target)) {
+                    profileMenu.classList.add('hidden');
+                    profileMenuBtn.setAttribute('aria-expanded', 'false');
+                }
+            });
+
+            document.addEventListener('keydown', (event) => {
+                if (event.key === 'Escape') {
+                    profileMenu.classList.add('hidden');
+                    profileMenuBtn.setAttribute('aria-expanded', 'false');
+                }
+            });
+        }
+
         function initApp() {
             initPwa();
 
             const options = { weekday: 'long', month: 'short', day: 'numeric', year: 'numeric' };
             currentDateDisplay.innerText = new Date().toLocaleDateString('en-US', options);
+
+            initProfileSelector();
 
             if (streakCount) streakCount.innerText = streak;
 
